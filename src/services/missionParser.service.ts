@@ -5,10 +5,18 @@ import type { ParsedAccount } from '../types/mission.types';
 const REROLLS_REGEX = /^Rerolls:\s*(\d+)/i;
 
 // líneas que acompañan a una misión pero no son su nombre: la recompensa
-// (100, 150, 250), el progreso (0/300), el id interno (Quest:...) y el botón
-// "Replace". Con esto el parser lee tanto el formato nuevo (nombre + número)
-// como el viejo (nombre + Quest + xp + recurso + progreso)
-const NOISE_LINE_REGEXES = [/^\d+$/, /^\d+\s*\/\s*\d+$/, /^Quest:/i, /^Replace$/i];
+// (100, 150, 250), el progreso (0/300), el id interno (Quest:...), el botón
+// "Replace" y el aviso "No active daily quests found." que pone el launcher
+// cuando una cuenta no tiene nada para jugar (esa cuenta queda con 0 misiones).
+// Con esto el parser lee tanto el formato nuevo (nombre + número) como el
+// viejo (nombre + Quest + xp + recurso + progreso)
+const NOISE_LINE_REGEXES = [
+  /^\d+$/,
+  /^\d+\s*\/\s*\d+$/,
+  /^Quest:/i,
+  /^Replace$/i,
+  /^No active daily quests/i,
+];
 
 function isNoiseLine(line: string): boolean {
   return NOISE_LINE_REGEXES.some((regex) => regex.test(line));

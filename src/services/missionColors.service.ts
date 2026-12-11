@@ -14,6 +14,10 @@ export const GROUPED_TEXT_COLOR = 'success.main';
 // tiene las dos activas a la vez
 const COMBO_MISSION_NAMES = ['All Together Now', 'Party of 25'];
 
+export function isHuskExtermination(missionName: string): boolean {
+  return missionName.startsWith('Husk Extermination');
+}
+
 export function namesHaveComboMissions(missionNames: string[]): boolean {
   return COMBO_MISSION_NAMES.every((comboName) => missionNames.includes(comboName));
 }
@@ -34,7 +38,7 @@ export function getMissionTextColor(missionName: string, hasComboMissions: boole
     return COMBO_MISSION_COLOR;
   }
 
-  if (missionName.startsWith('Husk Extermination')) {
+  if (isHuskExtermination(missionName)) {
     return HUSK_EXTERMINATION_COLOR;
   }
 
@@ -60,7 +64,7 @@ export function resolveMissionColor(
 // orden de lectura: primero Husk Extermination, después las que también son
 // grupales (verdes), por último el resto tal cual vienen
 function getMissionOrderCategory(missionName: string, isAlsoGrouped: boolean): number {
-  if (missionName.startsWith('Husk Extermination')) return 0;
+  if (isHuskExtermination(missionName)) return 0;
   if (isAlsoGrouped) return 1;
   return 2;
 }

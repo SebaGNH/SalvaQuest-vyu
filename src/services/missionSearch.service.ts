@@ -1,6 +1,7 @@
 // R > src/services/missionSearch.service.ts
 
 import type { ParsedAccount } from '../types/mission.types';
+import { isHuskExtermination } from './missionColors.service';
 
 export interface AccountListPartition {
   // cuentas que tienen la misión buscada (o todas las que tienen misiones si no se busca nada)
@@ -21,6 +22,19 @@ export function normalizeSearchText(text: string): string {
     .trim();
 }
 
+// las cuentas con al menos una Husk Extermination van primero para
+// encontrarlas rápido; dentro de cada grupo se conserva el orden en que se
+// pegaron las cuentas
+function huskAccountsFirst(accounts: ParsedAccount[]): ParsedAccount[] {
+  const hasHusk = (account: ParsedAccount) =>
+    account.missions.some((mission) => isHuskExtermination(mission.name));
+
+  return [
+    ...accounts.filter((account) => hasHusk(account)),
+    ...accounts.filter((account) => !hasHusk(account)),
+  ];
+}
+
 function missionMatchesTokens(missionName: string, tokens: string[]): boolean {
   const normalizedName = normalizeSearchText(missionName);
   return tokens.every((token) => normalizedName.includes(token));
@@ -33,7 +47,7 @@ function missionMatchesTokens(missionName: string, tokens: string[]): boolean {
  */
 export function partitionAccountsForList(accounts: ParsedAccount[], query: string): AccountListPartition {
   const withoutMissions = accounts.filter((account) => account.missions.length === 0);
-  const withMissions = accounts.filter((account) => account.missions.length > 0);
+  const withMissions = huskAccountsFirst(accounts.filter((account) => account.missions.length > 0));
 
   const tokens = normalizeSearchText(query).split(/\s+/).filter(Boolean);
 
