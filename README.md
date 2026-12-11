@@ -661,3 +661,30 @@ Quest:daily_huskextermination_outlander
 0/300
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+reus ala mañana y después tarde con pablo, fueron saliendo cosas
+
+viendo video refi, 
+
+
+
+
+
+
+hablando con eric viendo vulnerabilidades de front
+ y después chusmiando cosas de front de los próximos jira
+
+
+
+

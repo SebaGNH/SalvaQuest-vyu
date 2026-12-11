@@ -2,11 +2,6 @@
 
 export interface ParsedMission {
   name: string;
-  questId: string;
-  xpReward: number;
-  resourceReward: number;
-  progressCurrent: number;
-  progressTarget: number;
 }
 
 export interface ParsedAccount {

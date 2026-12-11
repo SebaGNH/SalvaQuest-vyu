@@ -1,27 +1,36 @@
 // R > src/services/missionParser.service.ts
 
-import type { ParsedAccount, ParsedMission } from '../types/mission.types';
+import type { ParsedAccount } from '../types/mission.types';
 
 const REROLLS_REGEX = /^Rerolls:\s*(\d+)/i;
-const QUEST_ID_REGEX = /^Quest:/i;
-const PROGRESS_REGEX = /^(\d+)\s*\/\s*(\d+)$/;
+
+// líneas que acompañan a una misión pero no son su nombre: la recompensa
+// (100, 150, 250), el progreso (0/300), el id interno (Quest:...) y el botón
+// "Replace". Con esto el parser lee tanto el formato nuevo (nombre + número)
+// como el viejo (nombre + Quest + xp + recurso + progreso)
+const NOISE_LINE_REGEXES = [/^\d+$/, /^\d+\s*\/\s*\d+$/, /^Quest:/i, /^Replace$/i];
+
+function isNoiseLine(line: string): boolean {
+  return NOISE_LINE_REGEXES.some((regex) => regex.test(line));
+}
 
 /**
- * Parsea el texto de exportación de misiones diarias (Fortnite STW) al formato
- * que venimos usando siempre:
+ * Parsea el texto copiado del Aerial Launcher (Daily Quests) a una lista de
+ * cuentas con sus misiones.
+ *
+ * Formato actual:
  *
  *   NombreCuenta
  *   Rerolls: N
  *   NombreMision
- *   Quest:id_de_la_mision
- *   xp
- *   recurso
- *   progresoActual/progresoObjetivo
- *   ... (se repite un bloque de 5 líneas por cada misión de la cuenta)
+ *   100
+ *   OtraMision
+ *   100
  *
  * Una cuenta nueva arranca cuando la línea siguiente matchea "Rerolls: N".
- * Si el texto viene con basura o algún bloque incompleto, lo salteamos en vez
- * de explotar, para no colgar el flujo por un typo del pegado.
+ * Todo lo que viene antes de la primera cuenta (menú, textos de la pantalla)
+ * se ignora, y después de cada cuenta toda línea que no sea ruido cuenta como
+ * una misión de esa cuenta.
  */
 export function parseMissionsText(rawText: string): ParsedAccount[] {
   const lines = rawText
@@ -48,38 +57,12 @@ export function parseMissionsText(rawText: string): ParsedAccount[] {
       continue;
     }
 
-    if (!currentAccount) {
-      // todavía no encontramos el header de ninguna cuenta, esta línea es ruido
-      i += 1;
-      continue;
+    // antes de la primera cuenta no hay a quién asignarle la línea: es el menú
+    if (currentAccount && !isNoiseLine(lines[i])) {
+      currentAccount.missions.push({ name: lines[i] });
     }
 
-    const missionName = lines[i];
-    const questIdLine = lines[i + 1];
-
-    if (!questIdLine || !QUEST_ID_REGEX.test(questIdLine)) {
-      // no matchea el formato de bloque de misión esperado, avanzamos de a una
-      // para no perder el resto del texto por un bloque roto
-      i += 1;
-      continue;
-    }
-
-    const xpReward = Number(lines[i + 2] ?? 0);
-    const resourceReward = Number(lines[i + 3] ?? 0);
-    const progressLine = lines[i + 4] ?? '';
-    const progressMatch = progressLine.match(PROGRESS_REGEX);
-
-    const mission: ParsedMission = {
-      name: missionName,
-      questId: questIdLine.replace(QUEST_ID_REGEX, ''),
-      xpReward,
-      resourceReward,
-      progressCurrent: progressMatch ? Number(progressMatch[1]) : 0,
-      progressTarget: progressMatch ? Number(progressMatch[2]) : 0,
-    };
-
-    currentAccount.missions.push(mission);
-    i += 5;
+    i += 1;
   }
 
   return accounts;
