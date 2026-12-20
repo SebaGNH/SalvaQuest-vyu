@@ -9,12 +9,24 @@ import {
   sortByMissionDisplayOrder,
 } from '../../services/missionColors.service';
 
+export interface HideActionLabels {
+  tooltip: string;
+  ariaLabel: string;
+}
+
+const defaultHideLabels = (account: ParsedAccount): HideActionLabels => ({
+  tooltip: 'Ya la completé, sacarla de la lista',
+  ariaLabel: `Ocultar cuenta ${account.name}`,
+});
+
 interface IndividualAccountsSectionProps {
   title: string;
   accounts: ParsedAccount[];
   groupedMissionNames?: Set<string>;
   // si no se pasa, no se muestra el botón de ocultar (ej: vista "Listar")
   onHideAccount?: (accountName: string) => void;
+  // textos de la X; por defecto son los de ocultar la cuenta de la clasificación
+  getHideLabels?: (account: ParsedAccount) => HideActionLabels;
 }
 
 export function IndividualAccountsSection({
@@ -22,6 +34,7 @@ export function IndividualAccountsSection({
   accounts,
   groupedMissionNames = new Set(),
   onHideAccount,
+  getHideLabels = defaultHideLabels,
 }: IndividualAccountsSectionProps) {
   if (accounts.length === 0) return null;
 
@@ -50,11 +63,11 @@ export function IndividualAccountsSection({
                   {account.name}
                 </Typography>
                 {onHideAccount && (
-                  <Tooltip title="Ya la completé, sacarla de la lista" placement="right" arrow>
+                  <Tooltip title={getHideLabels(account).tooltip} placement="right" arrow>
                     <IconButton
                       size="small"
                       onClick={() => onHideAccount(account.name)}
-                      aria-label={`Ocultar cuenta ${account.name}`}
+                      aria-label={getHideLabels(account).ariaLabel}
                     >
                       <CloseIcon fontSize="small" />
                     </IconButton>

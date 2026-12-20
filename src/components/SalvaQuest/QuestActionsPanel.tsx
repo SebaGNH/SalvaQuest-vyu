@@ -7,6 +7,17 @@ import SearchIcon from '@mui/icons-material/Search';
 import { Button, InputAdornment, Paper, Stack, TextField } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import type { BoardViewMode } from '../../types/mission.types';
+import { ChristmasGiftsButton } from './Christmas/ChristmasGiftsButton';
+import { ChristmasModeButton } from './Christmas/ChristmasModeButton';
+
+export interface ChristmasPanelProps {
+  isEnabled: boolean;
+  accountNames: string[];
+  loggedAccounts: Set<string>;
+  onModeButtonClick: () => void;
+  onToggleAccount: (accountName: string) => void;
+  onClearAll: () => void;
+}
 
 interface QuestActionsPanelProps {
   hasResults: boolean;
@@ -18,6 +29,7 @@ interface QuestActionsPanelProps {
   onConfirm: () => void;
   onClear: () => void;
   onToggleViewMode: () => void;
+  christmas: ChristmasPanelProps;
 }
 
 // los cuatro botones comparten ancho para que al alternar no se mueva nada.
@@ -34,9 +46,10 @@ const BUTTON_SX: SxProps<Theme> = {
 // mismo alto que un botón mediano de MUI (36.5px) para que el panel no
 // "salte" de altura al entrar a la vista de listado
 const SEARCH_INPUT_SX: SxProps<Theme> = {
-  // en mobile baja a su propia fila (flex-basis 100% + order); desde tablet
-  // ocupa el espacio que queda entre los dos botones
-  flex: { xs: '1 1 100%', sm: '1 1 0%' },
+  // en mobile baja a su propia fila (dejando 56px para el botón del pino:
+  // 36.5 del botón + 16 de gap + margen para el redondeo); desde tablet ocupa
+  // el espacio que queda entre los dos botones
+  flex: { xs: '1 1 calc(100% - 56px)', sm: '1 1 0%' },
   order: { xs: 3, sm: 0 },
   minWidth: 0,
   '& .MuiOutlinedInput-root': { height: 36.5 },
@@ -53,6 +66,7 @@ export function QuestActionsPanel({
   onConfirm,
   onClear,
   onToggleViewMode,
+  christmas,
 }: QuestActionsPanelProps) {
   const isListView = viewMode === 'allMissions';
 
@@ -98,6 +112,21 @@ export function QuestActionsPanel({
                 ),
               },
             }}
+          />
+        )}
+
+        {/* pino: solo en el listado, a la derecha del buscador */}
+        {isListView && (
+          <ChristmasModeButton isEnabled={christmas.isEnabled} onClick={christmas.onModeButtonClick} />
+        )}
+
+        {/* regalos: en la pantalla principal, entre Listar y Limpiar, solo con el modo navideño activo */}
+        {!isListView && christmas.isEnabled && hasResults && (
+          <ChristmasGiftsButton
+            accountNames={christmas.accountNames}
+            loggedAccounts={christmas.loggedAccounts}
+            onToggleAccount={christmas.onToggleAccount}
+            onClearAll={christmas.onClearAll}
           />
         )}
 

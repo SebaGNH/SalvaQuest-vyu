@@ -1,8 +1,10 @@
 // R > src/pages/SalvaQuestPage.tsx
 
+import { useCallback, useMemo } from 'react';
 import { Container, Stack } from '@mui/material';
 import { QuestActionsPanel } from '../components/SalvaQuest/QuestActionsPanel';
 import { QuestResultsBoard } from '../components/SalvaQuest/QuestResultsBoard';
+import { useChristmasLogins } from '../hooks/useChristmasLogins';
 import { useSalvaQuestBoard } from '../hooks/useSalvaQuestBoard';
 
 export function SalvaQuestPage() {
@@ -14,6 +16,7 @@ export function SalvaQuestPage() {
     isProcessing,
     hiddenMissionNames,
     hiddenAccountNames,
+    hiddenHuskAccountNames,
     viewMode,
     searchQuery,
     setSearchQuery,
@@ -22,7 +25,64 @@ export function SalvaQuestPage() {
     handleToggleViewMode,
     handleHideMission,
     handleHideAccount,
+    handleHideHuskMissions,
   } = useSalvaQuestBoard();
+
+  const { isEnabled, loggedAccounts, enableMode, disableMode, markLogged, toggleAccount, clearAll } =
+    useChristmasLogins();
+
+  const accountNames = useMemo(
+    () => board?.allAccounts.map((account) => account.name) ?? [],
+    [board],
+  );
+
+  // Cerrar con la X también marca la cuenta como "ya entré" para el regalo
+  // navideño. Pasa siempre, esté o no visible el botón de regalos, así lo que
+  // se cierra antes de activar el modo igual queda registrado.
+  const handleHideAccountAndLog = useCallback(
+    (accountName: string) => {
+      handleHideAccount(accountName);
+      markLogged([accountName]);
+    },
+    [handleHideAccount, markLogged],
+  );
+
+  // una misión grupal puede tener varias cuentas: se marcan todas las de esa misión
+  const handleHideMissionAndLog = useCallback(
+    (missionName: string) => {
+      const entry = [...(board?.grupalesAlta ?? []), ...(board?.grupalesMedia ?? [])].find(
+        (groupedEntry) => groupedEntry.missionName === missionName,
+      );
+
+      handleHideMission(missionName);
+
+      if (entry) {
+        markLogged(entry.accounts.map((accountRef) => accountRef.accountName));
+      }
+    },
+    [board, handleHideMission, markLogged],
+  );
+
+  // en Listar la X saca las Husk de esa cuenta y también la marca como logueada
+  const handleHideListAccountAndLog = useCallback(
+    (accountName: string) => {
+      handleHideHuskMissions(accountName);
+      markLogged([accountName]);
+    },
+    [handleHideHuskMissions, markLogged],
+  );
+
+  // el pino: si el modo estaba apagado lo prende y vuelve a la pantalla
+  // principal (donde aparece Regalos); si estaba prendido, lo apaga
+  const handleChristmasModeButtonClick = useCallback(() => {
+    if (isEnabled) {
+      disableMode();
+      return;
+    }
+
+    enableMode();
+    if (viewMode === 'allMissions') handleToggleViewMode();
+  }, [isEnabled, disableMode, enableMode, viewMode, handleToggleViewMode]);
 
   return (
     <Container maxWidth="md" sx={{ py: { xs: 2, sm: 3 } }}>
@@ -37,6 +97,14 @@ export function SalvaQuestPage() {
           onConfirm={handleConfirm}
           onClear={handleClear}
           onToggleViewMode={handleToggleViewMode}
+          christmas={{
+            isEnabled,
+            accountNames,
+            loggedAccounts,
+            onModeButtonClick: handleChristmasModeButtonClick,
+            onToggleAccount: toggleAccount,
+            onClearAll: clearAll,
+          }}
         />
 
         <QuestResultsBoard
@@ -47,8 +115,10 @@ export function SalvaQuestPage() {
           errorMessage={errorMessage}
           hiddenMissionNames={hiddenMissionNames}
           hiddenAccountNames={hiddenAccountNames}
-          onHideMission={handleHideMission}
-          onHideAccount={handleHideAccount}
+          hiddenHuskAccountNames={hiddenHuskAccountNames}
+          onHideMission={handleHideMissionAndLog}
+          onHideAccount={handleHideAccountAndLog}
+          onHideListAccount={handleHideListAccountAndLog}
         />
       </Stack>
     </Container>

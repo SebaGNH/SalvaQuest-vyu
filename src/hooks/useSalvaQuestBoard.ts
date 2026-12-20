@@ -13,6 +13,7 @@ interface UseSalvaQuestBoardResult {
   isProcessing: boolean;
   hiddenMissionNames: Set<string>;
   hiddenAccountNames: Set<string>;
+  hiddenHuskAccountNames: Set<string>;
   viewMode: BoardViewMode;
   searchQuery: string;
   setSearchQuery: (value: string) => void;
@@ -21,6 +22,7 @@ interface UseSalvaQuestBoardResult {
   handleToggleViewMode: () => void;
   handleHideMission: (missionName: string) => void;
   handleHideAccount: (accountName: string) => void;
+  handleHideHuskMissions: (accountName: string) => void;
 }
 
 export function useSalvaQuestBoard(): UseSalvaQuestBoardResult {
@@ -31,6 +33,8 @@ export function useSalvaQuestBoard(): UseSalvaQuestBoardResult {
   const [isProcessing, setIsProcessing] = useState(false);
   const [hiddenMissionNames, setHiddenMissionNames] = useState<Set<string>>(new Set());
   const [hiddenAccountNames, setHiddenAccountNames] = useState<Set<string>>(new Set());
+  // cuentas a las que, en la vista "Listar", se les sacaron las Husk Extermination
+  const [hiddenHuskAccountNames, setHiddenHuskAccountNames] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<BoardViewMode>('classification');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -82,6 +86,7 @@ export function useSalvaQuestBoard(): UseSalvaQuestBoardResult {
       setAccountsProcessed(accounts.length);
       setHiddenMissionNames(new Set());
       setHiddenAccountNames(new Set());
+      setHiddenHuskAccountNames(new Set());
       setViewMode('classification');
       setSearchQuery('');
       setStatus('success');
@@ -101,6 +106,7 @@ export function useSalvaQuestBoard(): UseSalvaQuestBoardResult {
     setErrorMessage(null);
     setHiddenMissionNames(new Set());
     setHiddenAccountNames(new Set());
+    setHiddenHuskAccountNames(new Set());
     setViewMode('classification');
     setSearchQuery('');
     setStatus('empty');
@@ -128,6 +134,16 @@ export function useSalvaQuestBoard(): UseSalvaQuestBoardResult {
     });
   }, []);
 
+  const handleHideHuskMissions = useCallback((accountName: string) => {
+    setHiddenHuskAccountNames((previous) => {
+      if (previous.has(accountName)) return previous;
+
+      const next = new Set(previous);
+      next.add(accountName);
+      return next;
+    });
+  }, []);
+
   return {
     status,
     board,
@@ -136,6 +152,7 @@ export function useSalvaQuestBoard(): UseSalvaQuestBoardResult {
     isProcessing,
     hiddenMissionNames,
     hiddenAccountNames,
+    hiddenHuskAccountNames,
     viewMode,
     searchQuery,
     setSearchQuery,
@@ -144,5 +161,6 @@ export function useSalvaQuestBoard(): UseSalvaQuestBoardResult {
     handleToggleViewMode,
     handleHideMission,
     handleHideAccount,
+    handleHideHuskMissions,
   };
 }
