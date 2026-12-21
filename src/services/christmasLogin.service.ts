@@ -1,13 +1,19 @@
 // R > src/services/christmasLogin.service.ts
 
 // Módulo del evento navideño: guarda en el navegador qué cuentas ya entraron
-// hoy a reclamar el regalo diario. El regalo se reinicia junto con las misiones
-// diarias (00:00 UTC = 21:00 en Argentina), así que los tildes vencen a esa hora.
+// hoy a reclamar el regalo diario. El regalo se reinicia todos los días a las
+// 08:00 de Argentina, así que los tildes (y las cursivas) vencen a esa hora.
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 const LOGINS_KEY = 'salvaQuest.christmas.logins';
 const MODE_KEY = 'salvaQuest.christmas.mode';
+const PAUSED_KEY = 'salvaQuest.christmas.paused';
+
+// 08:00 en Argentina = 11:00 UTC (Argentina es UTC-3 todo el año, sin horario
+// de verano, así que el corte nunca se mueve)
+const GIFT_RESET_HOUR_UTC = 11;
+const HOUR_MS = 60 * 60 * 1000;
 
 // "logged" = cuentas tildadas (ya entraron). "pending" = cuentas marcadas en
 // cursiva al cerrar una misión grupal: falta que las tildes a mano. Un Set
@@ -25,9 +31,12 @@ interface StoredLogins {
   pending?: string[];
 }
 
-// "2026-12-20" en UTC: cuando cambia este valor, venció el día del regalo
-export function getUtcDayKey(date: Date = new Date()): string {
-  return date.toISOString().slice(0, 10);
+// Identifica el "día del regalo": "2026-12-20" vale desde las 08:00 de
+// Argentina de ese día hasta las 07:59 del siguiente. Cuando cambia este valor,
+// venció el día y lo marcado ya no sirve. Restar 11 horas hace que el cambio de
+// fecha caiga justo a las 11:00 UTC.
+export function getGiftDayKey(date: Date = new Date()): string {
+  return new Date(date.getTime() - GIFT_RESET_HOUR_UTC * HOUR_MS).toISOString().slice(0, 10);
 }
 
 // localStorage puede no estar disponible (modo privado, permisos): en ese caso
@@ -71,7 +80,7 @@ export function loadLoginState(storage: StorageLike | null, now: Date = new Date
     if (!isStoredLogins(parsed)) return createEmptyLoginState();
 
     // datos de un día anterior: ya no valen, el regalo se reinició
-    if (parsed.day !== getUtcDayKey(now)) return createEmptyLoginState();
+    if (parsed.day !== getGiftDayKey(now)) return createEmptyLoginState();
 
     const logged = new Set(parsed.accounts);
     // una cuenta tildada nunca figura además como pendiente
@@ -93,7 +102,7 @@ export function saveLoginState(
 
   try {
     const payload: StoredLogins = {
-      day: getUtcDayKey(now),
+      day: getGiftDayKey(now),
       accounts: [...state.logged],
       pending: [...state.pending],
     };
@@ -121,5 +130,28 @@ export function saveChristmasMode(storage: StorageLike | null, enabled: boolean)
     storage.setItem(MODE_KEY, enabled ? 'on' : 'off');
   } catch (err) {
     console.log('[christmasLogin] No se pudo guardar el modo navideño:', err);
+  }
+}
+
+// La pausa solo tiene sentido con el modo navideño activo (es lo único que la
+// hace visible), así que si el modo está apagado nunca se carga como pausada
+export function loadPausedState(storage: StorageLike | null, isModeEnabled: boolean): boolean {
+  if (!storage || !isModeEnabled) return false;
+
+  try {
+    return storage.getItem(PAUSED_KEY) === 'on';
+  } catch (err) {
+    console.log('[christmasLogin] No se pudo leer el estado de pausa:', err);
+    return false;
+  }
+}
+
+export function savePausedState(storage: StorageLike | null, isPaused: boolean): void {
+  if (!storage) return;
+
+  try {
+    storage.setItem(PAUSED_KEY, isPaused ? 'on' : 'off');
+  } catch (err) {
+    console.log('[christmasLogin] No se pudo guardar el estado de pausa:', err);
   }
 }

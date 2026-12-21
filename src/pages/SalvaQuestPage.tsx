@@ -30,10 +30,12 @@ export function SalvaQuestPage() {
 
   const {
     isEnabled,
+    isPaused,
     loggedAccounts,
     pendingAccounts,
     enableMode,
     disableMode,
+    togglePause,
     markLogged,
     markPending,
     toggleAccount,
@@ -113,6 +115,8 @@ export function SalvaQuestPage() {
             accountNames,
             loggedAccounts,
             pendingAccounts,
+            isPaused,
+            onTogglePause: togglePause,
             onModeButtonClick: handleChristmasModeButtonClick,
             onToggleAccount: toggleAccount,
             onClearAll: clearAll,

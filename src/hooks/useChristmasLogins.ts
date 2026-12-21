@@ -4,23 +4,27 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createEmptyLoginState,
   getBrowserStorage,
-  getUtcDayKey,
+  getGiftDayKey,
   loadChristmasMode,
   loadLoginState,
+  loadPausedState,
   saveChristmasMode,
   saveLoginState,
+  savePausedState,
 } from '../services/christmasLogin.service';
 import type { LoginState } from '../services/christmasLogin.service';
 
-// cada cuánto revisamos si pasaron las 00:00 UTC con la pestaña abierta
+// cada cuánto revisamos si pasaron las 08:00 (Argentina) con la pestaña abierta
 const DAY_CHECK_INTERVAL_MS = 60_000;
 
 interface UseChristmasLoginsResult {
   isEnabled: boolean;
+  isPaused: boolean;
   loggedAccounts: Set<string>;
   pendingAccounts: Set<string>;
   enableMode: () => void;
   disableMode: () => void;
+  togglePause: () => void;
   markLogged: (accountNames: string[]) => void;
   markPending: (accountNames: string[]) => void;
   toggleAccount: (accountName: string) => void;
@@ -29,12 +33,16 @@ interface UseChristmasLoginsResult {
 
 export function useChristmasLogins(): UseChristmasLoginsResult {
   const [isEnabled, setIsEnabled] = useState<boolean>(() => loadChristmasMode(getBrowserStorage()));
+  // con la pausa activa, las X dejan de marcar cuentas (ver markLogged/markPending)
+  const [isPaused, setIsPaused] = useState<boolean>(() =>
+    loadPausedState(getBrowserStorage(), loadChristmasMode(getBrowserStorage())),
+  );
   const [loginState, setLoginState] = useState<LoginState>(() => loadLoginState(getBrowserStorage()));
-  const dayRef = useRef<string>(getUtcDayKey());
+  const dayRef = useRef<string>(getGiftDayKey());
 
-  // si cambió el día UTC, lo marcado del día anterior ya no vale
+  // si pasó el corte de las 08:00 (Argentina), lo marcado del día anterior ya no vale
   const ensureCurrentDay = useCallback(() => {
-    const today = getUtcDayKey();
+    const today = getGiftDayKey();
     if (today === dayRef.current) return;
 
     dayRef.current = today;
@@ -44,6 +52,10 @@ export function useChristmasLogins(): UseChristmasLoginsResult {
   useEffect(() => {
     saveChristmasMode(getBrowserStorage(), isEnabled);
   }, [isEnabled]);
+
+  useEffect(() => {
+    savePausedState(getBrowserStorage(), isPaused);
+  }, [isPaused]);
 
   useEffect(() => {
     saveLoginState(getBrowserStorage(), loginState);
@@ -65,12 +77,21 @@ export function useChristmasLogins(): UseChristmasLoginsResult {
   }, [ensureCurrentDay]);
 
   const enableMode = useCallback(() => setIsEnabled(true), []);
-  const disableMode = useCallback(() => setIsEnabled(false), []);
+
+  // al apagar el modo también se sale de la pausa: sin el botón de regalos a la
+  // vista, una pausa activa quedaría escondida y las X dejarían de marcar sin aviso
+  const disableMode = useCallback(() => {
+    setIsEnabled(false);
+    setIsPaused(false);
+  }, []);
+
+  const togglePause = useCallback(() => setIsPaused((previous) => !previous), []);
 
   // tilda: solo suma (marcar una cuenta ya tildada no cambia nada) y, al
-  // tildarse, deja de estar pendiente
+  // tildarse, deja de estar pendiente. Lo usan las X; en pausa no hace nada
   const markLogged = useCallback(
     (accountNames: string[]) => {
+      if (isPaused) return;
       ensureCurrentDay();
 
       setLoginState((previous) => {
@@ -89,13 +110,14 @@ export function useChristmasLogins(): UseChristmasLoginsResult {
         return changed ? { logged, pending } : previous;
       });
     },
-    [ensureCurrentDay],
+    [ensureCurrentDay, isPaused],
   );
 
   // pendiente (cursiva): para las cuentas de una misión grupal cerrada. Si la
   // cuenta ya estaba tildada no hace falta marcarla de nuevo
   const markPending = useCallback(
     (accountNames: string[]) => {
+      if (isPaused) return;
       ensureCurrentDay();
 
       setLoginState((previous) => {
@@ -112,7 +134,7 @@ export function useChristmasLogins(): UseChristmasLoginsResult {
         return changed ? { logged: previous.logged, pending } : previous;
       });
     },
-    [ensureCurrentDay],
+    [ensureCurrentDay, isPaused],
   );
 
   const toggleAccount = useCallback(
@@ -141,10 +163,12 @@ export function useChristmasLogins(): UseChristmasLoginsResult {
 
   return {
     isEnabled,
+    isPaused,
     loggedAccounts: loginState.logged,
     pendingAccounts: loginState.pending,
     enableMode,
     disableMode,
+    togglePause,
     markLogged,
     markPending,
     toggleAccount,

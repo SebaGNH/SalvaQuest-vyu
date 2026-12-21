@@ -1,12 +1,26 @@
 // R > src/components/SalvaQuest/Christmas/ChristmasLoginList.tsx
 
 import { useEffect, useState } from 'react';
-import { Box, Button, Checkbox, Divider, FormControlLabel, Stack, Typography } from '@mui/material';
+import PauseIcon from '@mui/icons-material/Pause';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import {
+  Box,
+  Button,
+  Checkbox,
+  Divider,
+  FormControlLabel,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+} from '@mui/material';
 
 interface ChristmasLoginListProps {
   accountNames: string[];
   loggedAccounts: Set<string>;
   pendingAccounts: Set<string>;
+  isPaused: boolean;
+  onTogglePause: () => void;
   onToggleAccount: (accountName: string) => void;
   onClearAll: () => void;
 }
@@ -29,6 +43,8 @@ export function ChristmasLoginList({
   accountNames,
   loggedAccounts,
   pendingAccounts,
+  isPaused,
+  onTogglePause,
   onToggleAccount,
   onClearAll,
 }: ChristmasLoginListProps) {
@@ -64,7 +80,27 @@ export function ChristmasLoginList({
         spacing={1}
         sx={{ px: 1.5, py: 0.75 }}
       >
-        <Typography variant="subtitle2">Regalo diario</Typography>
+        {/* pausa: mientras está activa, las X de misiones y cuentas solo las sacan
+            de la lista, sin marcar la cuenta ni ponerla en cursiva */}
+        <Tooltip
+          title={
+            isPaused
+              ? 'Reanudar: las cruces vuelven a marcar las cuentas'
+              : 'Pausar: las cruces dejan de marcar las cuentas'
+          }
+          placement="bottom"
+          arrow
+        >
+          <IconButton
+            size="small"
+            color={isPaused ? 'error' : 'default'}
+            onClick={onTogglePause}
+            aria-label={isPaused ? 'Reanudar el marcado de cuentas' : 'Pausar el marcado de cuentas'}
+            aria-pressed={isPaused}
+          >
+            {isPaused ? <PlayArrowIcon fontSize="small" /> : <PauseIcon fontSize="small" />}
+          </IconButton>
+        </Tooltip>
 
         <Button
           size="small"
@@ -87,7 +123,7 @@ export function ChristmasLoginList({
           const isLogged = loggedAccounts.has(accountName);
           const isPending = !isLogged && pendingAccounts.has(accountName);
 
-          // tildada = tachada; pendiente (misión grupal cerrada) = cursiva
+          // tildada = tachada; pendiente (misión grupal cerrada) = cursiva y negrita
           let labelComponent: 's' | 'em' | 'span' = 'span';
           if (isLogged) labelComponent = 's';
           else if (isPending) labelComponent = 'em';
@@ -113,6 +149,7 @@ export function ChristmasLoginList({
                     color: isLogged ? 'text.disabled' : 'text.primary',
                     textDecoration: isLogged ? 'line-through' : 'none',
                     fontStyle: isPending ? 'italic' : 'normal',
+                    fontWeight: isPending ? 700 : 400,
                   }}
                 >
                   {accountName}

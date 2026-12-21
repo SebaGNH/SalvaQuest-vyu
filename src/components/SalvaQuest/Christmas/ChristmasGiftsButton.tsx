@@ -9,6 +9,8 @@ interface ChristmasGiftsButtonProps {
   accountNames: string[];
   loggedAccounts: Set<string>;
   pendingAccounts: Set<string>;
+  isPaused: boolean;
+  onTogglePause: () => void;
   onToggleAccount: (accountName: string) => void;
   onClearAll: () => void;
 }
@@ -20,6 +22,8 @@ export function ChristmasGiftsButton({
   accountNames,
   loggedAccounts,
   pendingAccounts,
+  isPaused,
+  onTogglePause,
   onToggleAccount,
   onClearAll,
 }: ChristmasGiftsButtonProps) {
@@ -68,7 +72,8 @@ export function ChristmasGiftsButton({
           ref={anchorRef}
           fullWidth
           variant="outlined"
-          color={allLogged ? 'success' : 'inherit'}
+          // rojo = pausado (gana sobre el verde de "todas hechas"): borde, texto e ícono
+          color={isPaused ? 'error' : allLogged ? 'success' : 'inherit'}
           startIcon={<CardGiftcardIcon />}
           aria-haspopup="true"
           aria-expanded={isOpen}
@@ -76,7 +81,13 @@ export function ChristmasGiftsButton({
           onMouseEnter={handlePointerEnter}
           onMouseLeave={handlePointerLeave}
           // ancho mínimo como el resto, pero crece si el contador lo necesita
-          sx={{ minWidth: 160, px: 2, whiteSpace: 'nowrap' }}
+          sx={{
+            minWidth: 160,
+            px: 2,
+            whiteSpace: 'nowrap',
+            // el borde de MUI en "error" es rojo a media opacidad: lo dejamos pleno
+            ...(isPaused && { borderColor: 'error.main', '&:hover': { borderColor: 'error.main' } }),
+          }}
         >
           Regalos {loggedCount}/{accountNames.length}
         </Button>
@@ -98,6 +109,8 @@ export function ChristmasGiftsButton({
               accountNames={accountNames}
               loggedAccounts={loggedAccounts}
               pendingAccounts={pendingAccounts}
+              isPaused={isPaused}
+              onTogglePause={onTogglePause}
               onToggleAccount={onToggleAccount}
               onClearAll={onClearAll}
             />

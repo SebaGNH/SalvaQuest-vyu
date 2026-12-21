@@ -16,6 +16,8 @@ export interface ChristmasPanelProps {
   accountNames: string[];
   loggedAccounts: Set<string>;
   pendingAccounts: Set<string>;
+  isPaused: boolean;
+  onTogglePause: () => void;
   onModeButtonClick: () => void;
   onToggleAccount: (accountName: string) => void;
   onClearAll: () => void;
@@ -128,6 +130,8 @@ export function QuestActionsPanel({
             accountNames={christmas.accountNames}
             loggedAccounts={christmas.loggedAccounts}
             pendingAccounts={christmas.pendingAccounts}
+            isPaused={christmas.isPaused}
+            onTogglePause={christmas.onTogglePause}
             onToggleAccount={christmas.onToggleAccount}
             onClearAll={christmas.onClearAll}
           />
