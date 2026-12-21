@@ -6,17 +6,28 @@ const REROLLS_REGEX = /^Rerolls:\s*(\d+)/i;
 
 // líneas que acompañan a una misión pero no son su nombre: la recompensa
 // (100, 150, 250), el progreso (0/300), el id interno (Quest:...), el botón
-// "Replace" y el aviso "No active daily quests found." que pone el launcher
-// cuando una cuenta no tiene nada para jugar (esa cuenta queda con 0 misiones).
-// Con esto el parser lee tanto el formato nuevo (nombre + número) como el
-// viejo (nombre + Quest + xp + recurso + progreso)
+// "Replace", el aviso "No active daily quests found." que pone el launcher
+// cuando una cuenta no tiene nada para jugar (esa cuenta queda con 0 misiones)
+// y la notificación "Daily quest claimed on 21 account(s)." que a veces se
+// cuela al copiar. Con esto el parser lee tanto el formato nuevo (nombre +
+// número) como el viejo (nombre + Quest + xp + recurso + progreso)
 const NOISE_LINE_REGEXES = [
   /^\d+$/,
   /^\d+\s*\/\s*\d+$/,
   /^Quest:/i,
   /^Replace$/i,
   /^No active daily quests/i,
+  /^Daily quests? claimed on \d+ account/i,
 ];
+
+// cuentas que son para otra cosa: se ignoran por completo (no suman al
+// contador ni aparecen en ninguna lista). Se compara sin distinguir mayúsculas
+const IGNORED_ACCOUNT_PREFIXES = ['botirini'];
+
+function isIgnoredAccount(accountName: string): boolean {
+  const normalizedName = accountName.toLowerCase();
+  return IGNORED_ACCOUNT_PREFIXES.some((prefix) => normalizedName.startsWith(prefix));
+}
 
 function isNoiseLine(line: string): boolean {
   return NOISE_LINE_REGEXES.some((regex) => regex.test(line));
@@ -55,12 +66,17 @@ export function parseMissionsText(rawText: string): ParsedAccount[] {
     const rerollsMatch = nextLine ? nextLine.match(REROLLS_REGEX) : null;
 
     if (rerollsMatch) {
-      currentAccount = {
-        name: lines[i],
-        rerolls: Number(rerollsMatch[1]),
-        missions: [],
-      };
-      accounts.push(currentAccount);
+      if (isIgnoredAccount(lines[i])) {
+        // sin cuenta actual, las misiones que siguen no se le asignan a nadie
+        currentAccount = null;
+      } else {
+        currentAccount = {
+          name: lines[i],
+          rerolls: Number(rerollsMatch[1]),
+          missions: [],
+        };
+        accounts.push(currentAccount);
+      }
       i += 2;
       continue;
     }

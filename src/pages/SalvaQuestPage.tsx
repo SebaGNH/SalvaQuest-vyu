@@ -28,8 +28,17 @@ export function SalvaQuestPage() {
     handleHideHuskMissions,
   } = useSalvaQuestBoard();
 
-  const { isEnabled, loggedAccounts, enableMode, disableMode, markLogged, toggleAccount, clearAll } =
-    useChristmasLogins();
+  const {
+    isEnabled,
+    loggedAccounts,
+    pendingAccounts,
+    enableMode,
+    disableMode,
+    markLogged,
+    markPending,
+    toggleAccount,
+    clearAll,
+  } = useChristmasLogins();
 
   const accountNames = useMemo(
     () => board?.allAccounts.map((account) => account.name) ?? [],
@@ -47,8 +56,10 @@ export function SalvaQuestPage() {
     [handleHideAccount, markLogged],
   );
 
-  // una misión grupal puede tener varias cuentas: se marcan todas las de esa misión
-  const handleHideMissionAndLog = useCallback(
+  // una misión grupal puede tener varias cuentas y no sabemos con cuáles de
+  // ellas se hizo: las de esa misión quedan en cursiva en la lista de regalos y
+  // la confirmación (el tilde) la hacés vos a mano
+  const handleHideMissionAndMarkPending = useCallback(
     (missionName: string) => {
       const entry = [...(board?.grupalesAlta ?? []), ...(board?.grupalesMedia ?? [])].find(
         (groupedEntry) => groupedEntry.missionName === missionName,
@@ -57,10 +68,10 @@ export function SalvaQuestPage() {
       handleHideMission(missionName);
 
       if (entry) {
-        markLogged(entry.accounts.map((accountRef) => accountRef.accountName));
+        markPending(entry.accounts.map((accountRef) => accountRef.accountName));
       }
     },
-    [board, handleHideMission, markLogged],
+    [board, handleHideMission, markPending],
   );
 
   // en Listar la X saca las Husk de esa cuenta y también la marca como logueada
@@ -101,6 +112,7 @@ export function SalvaQuestPage() {
             isEnabled,
             accountNames,
             loggedAccounts,
+            pendingAccounts,
             onModeButtonClick: handleChristmasModeButtonClick,
             onToggleAccount: toggleAccount,
             onClearAll: clearAll,
@@ -116,7 +128,7 @@ export function SalvaQuestPage() {
           hiddenMissionNames={hiddenMissionNames}
           hiddenAccountNames={hiddenAccountNames}
           hiddenHuskAccountNames={hiddenHuskAccountNames}
-          onHideMission={handleHideMissionAndLog}
+          onHideMission={handleHideMissionAndMarkPending}
           onHideAccount={handleHideAccountAndLog}
           onHideListAccount={handleHideListAccountAndLog}
         />

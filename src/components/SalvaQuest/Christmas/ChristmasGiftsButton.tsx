@@ -8,6 +8,7 @@ import { ChristmasLoginList } from './ChristmasLoginList';
 interface ChristmasGiftsButtonProps {
   accountNames: string[];
   loggedAccounts: Set<string>;
+  pendingAccounts: Set<string>;
   onToggleAccount: (accountName: string) => void;
   onClearAll: () => void;
 }
@@ -18,6 +19,7 @@ const CLOSE_DELAY_MS = 150;
 export function ChristmasGiftsButton({
   accountNames,
   loggedAccounts,
+  pendingAccounts,
   onToggleAccount,
   onClearAll,
 }: ChristmasGiftsButtonProps) {
@@ -95,6 +97,7 @@ export function ChristmasGiftsButton({
             <ChristmasLoginList
               accountNames={accountNames}
               loggedAccounts={loggedAccounts}
+              pendingAccounts={pendingAccounts}
               onToggleAccount={onToggleAccount}
               onClearAll={onClearAll}
             />

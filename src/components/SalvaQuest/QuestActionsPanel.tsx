@@ -4,8 +4,9 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 import ListAltIcon from '@mui/icons-material/ListAlt';
 import SearchIcon from '@mui/icons-material/Search';
-import { Button, InputAdornment, Paper, Stack, TextField } from '@mui/material';
+import { Button, InputAdornment, Paper, Stack, TextField, Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
+import { APP_VERSION } from '../../config/appVersion';
 import type { BoardViewMode } from '../../types/mission.types';
 import { ChristmasGiftsButton } from './Christmas/ChristmasGiftsButton';
 import { ChristmasModeButton } from './Christmas/ChristmasModeButton';
@@ -14,6 +15,7 @@ export interface ChristmasPanelProps {
   isEnabled: boolean;
   accountNames: string[];
   loggedAccounts: Set<string>;
+  pendingAccounts: Set<string>;
   onModeButtonClick: () => void;
   onToggleAccount: (accountName: string) => void;
   onClearAll: () => void;
@@ -125,9 +127,26 @@ export function QuestActionsPanel({
           <ChristmasGiftsButton
             accountNames={christmas.accountNames}
             loggedAccounts={christmas.loggedAccounts}
+            pendingAccounts={christmas.pendingAccounts}
             onToggleAccount={christmas.onToggleAccount}
             onClearAll={christmas.onClearAll}
           />
+        )}
+
+        {/* versión: en el centro mientras no hay cuentas pegadas; al pegar se oculta.
+            En mobile baja a una fila propia, centrada */}
+        {!hasResults && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{
+              order: { xs: 3, sm: 0 },
+              width: { xs: '100%', sm: 'auto' },
+              textAlign: 'center',
+            }}
+          >
+            v{APP_VERSION}
+          </Typography>
         )}
 
         {/* derecha: Pegar <-> Limpiar N, mismo lugar y mismo tamaño */}

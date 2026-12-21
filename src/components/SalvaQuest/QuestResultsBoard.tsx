@@ -154,28 +154,28 @@ export function QuestResultsBoard({
   return (
     <Stack spacing={3}>
       <GroupedMissionsSection
-        title="🥇 GRUPALES – PRIORIDAD ALTA 🥇"
+        title="🥇 GRUPALES – ALTA"
         entries={grupalesAlta}
         groupedMissionNames={groupedMissionNames}
         onHideMission={onHideMission}
       />
 
       <GroupedMissionsSection
-        title="🌓 GRUPALES – PRIORIDAD MEDIA 🌓"
+        title="🥈 GRUPALES – MEDIA"
         entries={grupalesMedia}
         groupedMissionNames={groupedMissionNames}
         onHideMission={onHideMission}
       />
 
       <IndividualAccountsSection
-        title="🔥 INDIVIDUALES – PRIORIDAD ALTA (3 MISIONES) 🔥"
+        title="🔥 INDIVIDUALES – ALTA (3 MISIONES)"
         accounts={individualesAlta}
         groupedMissionNames={groupedMissionNames}
         onHideAccount={onHideAccount}
       />
 
       <IndividualAccountsSection
-        title="🔻 INDIVIDUALES – PRIORIDAD BAJA (2 MISIONES) 🔻"
+        title="🧊 INDIVIDUALES – BAJA (2 MISIONES)"
         accounts={individualesBaja}
         onHideAccount={onHideAccount}
       />

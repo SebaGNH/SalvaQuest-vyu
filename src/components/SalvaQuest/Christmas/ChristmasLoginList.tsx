@@ -6,6 +6,7 @@ import { Box, Button, Checkbox, Divider, FormControlLabel, Stack, Typography } f
 interface ChristmasLoginListProps {
   accountNames: string[];
   loggedAccounts: Set<string>;
+  pendingAccounts: Set<string>;
   onToggleAccount: (accountName: string) => void;
   onClearAll: () => void;
 }
@@ -13,14 +14,27 @@ interface ChristmasLoginListProps {
 // ventana para confirmar "Destildar todo": si no se toca de nuevo, se cancela
 const CONFIRM_WINDOW_MS = 3000;
 
+// Primero las que todavía faltan, en el orden en que se pegaron. Después las
+// ya tildadas, en el orden en que se fueron tildando (el Set recuerda el orden
+// de inserción), así cada cuenta que tildás aparece al final de la lista.
+function orderAccountNames(accountNames: string[], loggedAccounts: Set<string>): string[] {
+  const knownNames = new Set(accountNames);
+  const notLogged = accountNames.filter((accountName) => !loggedAccounts.has(accountName));
+  const logged = [...loggedAccounts].filter((accountName) => knownNames.has(accountName));
+
+  return [...notLogged, ...logged];
+}
+
 export function ChristmasLoginList({
   accountNames,
   loggedAccounts,
+  pendingAccounts,
   onToggleAccount,
   onClearAll,
 }: ChristmasLoginListProps) {
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
-  const loggedCount = accountNames.filter((accountName) => loggedAccounts.has(accountName)).length;
+  const hasLoggedAccounts = accountNames.some((accountName) => loggedAccounts.has(accountName));
+  const orderedNames = orderAccountNames(accountNames, loggedAccounts);
 
   useEffect(() => {
     if (!isConfirmingClear) return undefined;
@@ -48,21 +62,16 @@ export function ChristmasLoginList({
         alignItems="center"
         justifyContent="space-between"
         spacing={1}
-        sx={{ px: 1.5, py: 1 }}
+        sx={{ px: 1.5, py: 0.75 }}
       >
-        <Box>
-          <Typography variant="subtitle2">Regalo diario</Typography>
-          <Typography variant="caption" color="text.secondary">
-            {loggedCount} de {accountNames.length} cuentas
-          </Typography>
-        </Box>
+        <Typography variant="subtitle2">Regalo diario</Typography>
 
         <Button
           size="small"
           variant={isConfirmingClear ? 'outlined' : 'text'}
           color={isConfirmingClear ? 'error' : 'inherit'}
           onClick={handleClearClick}
-          disabled={loggedCount === 0 && !isConfirmingClear}
+          disabled={!hasLoggedAccounts && !isConfirmingClear}
           sx={{ whiteSpace: 'nowrap' }}
         >
           {isConfirmingClear ? '¿Seguro?' : 'Destildar todo'}
@@ -71,9 +80,17 @@ export function ChristmasLoginList({
 
       <Divider />
 
-      <Box sx={{ maxHeight: 'min(50vh, 380px)', overflowY: 'auto', py: 0.5 }}>
-        {accountNames.map((accountName) => {
+      {/* sin scroll: con filas compactas entran todas las cuentas. El tope de
+          alto solo actúa si la pantalla es tan baja que no hay otra salida */}
+      <Box sx={{ maxHeight: 'calc(100vh - 160px)', overflowY: 'auto', py: 0.5 }}>
+        {orderedNames.map((accountName) => {
           const isLogged = loggedAccounts.has(accountName);
+          const isPending = !isLogged && pendingAccounts.has(accountName);
+
+          // tildada = tachada; pendiente (misión grupal cerrada) = cursiva
+          let labelComponent: 's' | 'em' | 'span' = 'span';
+          if (isLogged) labelComponent = 's';
+          else if (isPending) labelComponent = 'em';
 
           return (
             <FormControlLabel
@@ -85,15 +102,17 @@ export function ChristmasLoginList({
                   color="success"
                   checked={isLogged}
                   onChange={() => onToggleAccount(accountName)}
+                  sx={{ p: '3px', mr: 0.5 }}
                 />
               }
               label={
                 <Typography
                   variant="body2"
-                  component={isLogged ? 's' : 'span'}
+                  component={labelComponent}
                   sx={{
                     color: isLogged ? 'text.disabled' : 'text.primary',
                     textDecoration: isLogged ? 'line-through' : 'none',
+                    fontStyle: isPending ? 'italic' : 'normal',
                   }}
                 >
                   {accountName}
